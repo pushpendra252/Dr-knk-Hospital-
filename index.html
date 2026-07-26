@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>हॉस्पिटल अटेंडेंस और लीव डैशबोर्ड</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#4A90E2">
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 20px; background-color: #f4f6f9; }
+        .container { max-width: 800px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        h1, h2 { text-align: center; color: #333; }
+        .dashboard { display: flex; justify-content: space-around; margin-bottom: 30px; }
+        .card { background: #eef2f7; padding: 20px; border-radius: 8px; text-align: center; width: 25%; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .card h3 { margin: 0 0 10px 0; color: #4A90E2; }
+        .card p { font-size: 24px; font-weight: bold; margin: 0; }
+        form { display: flex; flex-direction: column; gap: 15px; max-width: 400px; margin: 0 auto; margin-bottom: 30px; }
+        select, input, button { padding: 10px; font-size: 16px; border: 1px solid #ccc; border-radius: 4px; }
+        button { background-color: #4A90E2; color: white; border: none; cursor: pointer; font-weight: bold; }
+        button:hover { background-color: #357ABD; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { border: 1px solid #ddd; padding: 12px; text-align: center; }
+        th { background-color: #4A90E2; color: white; }
+        tr:nth-child(even) { background-color: #f9f9f9; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>City Hospital Attendance & Leave Dashboard</h1>
+    <div class="dashboard">
+        <div class="card">
+            <h3>कैजुअल लीव (CL)</h3>
+            <p id="cl-balance">12</p>
+        </div>
+        <div class="card">
+            <h3>मेडिकल लीव (ML)</h3>
+            <p id="ml-balance">8</p>
+        </div>
+        <div class="card">
+            <h3>अर्न्ड लीव (EL)</h3>
+            <p id="el-balance">15</p>
+        </div>
+    </div>
+    <h2>छुट्टी के लिए आवेदन करें</h2>
+    <form id="leave-form">
+        <label for="leave-type">छुट्टी का प्रकार चुनें:</label>
+        <select id="leave-type" required>
+            <option value="CL">कैजुअल लीव (CL)</option>
+            <option value="ML">मेडिकल लीव (ML)</option>
+            <option value="EL">अर्न्ड लीव (EL)</option>
+        </select>
+        <label for="leave-days">दिनों की संख्या:</label>
+        <input type="number" id="leave-days" min="1" required>
+        <button type="submit">छुट्टी सबमिट करें</button>
+    </form>
+    <h2>छुट्टियों का इतिहास (Leave History)</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>तारीख</th>
+                <th>प्रकार</th>
+                <th>दिन</th>
+                <th>स्टेटस</th>
+            </tr>
+        </thead>
+        <tbody id="history-table-body"></tbody>
+    </table>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
