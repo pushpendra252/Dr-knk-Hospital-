@@ -4,24 +4,27 @@ var leaveHistory = [];
 var attendanceLog = [];
 var currentRole = 'staff';
 
-// 2. लोकल स्टोरेज से पुराना डेटा लोड करना
+// 2. लोकल स्टोरेज से पुराना डेटा लोड करना (पूरी तरह सुरक्षित)
 function loadData() {
     try {
-        if (localStorage.getItem('leaveBalances')) {
-            leaveBalances = JSON.parse(localStorage.getItem('leaveBalances'));
+        var savedBalances = localStorage.getItem('leaveBalances');
+        if (savedBalances) {
+            leaveBalances = JSON.parse(savedBalances);
         }
-        if (localStorage.getItem('leaveHistory')) {
-            leaveHistory = JSON.parse(localStorage.getItem('leaveHistory'));
+        var savedHistory = localStorage.getItem('leaveHistory');
+        if (savedHistory) {
+            leaveHistory = JSON.parse(savedHistory);
         }
-        if (localStorage.getItem('attendanceLog')) {
-            attendanceLog = JSON.parse(localStorage.getItem('attendanceLog'));
+        var savedAttendance = localStorage.getItem('attendanceLog');
+        if (savedAttendance) {
+            attendanceLog = JSON.parse(savedAttendance);
         }
     } catch (e) {
-        console.log("Data load error:", e);
+        console.log("डेटा लोड एरर:", e);
     }
 }
 
-// 3. डैशबोर्ड और टेबल्स को अपडेट करने का फंक्शन
+// 3. डैशबोर्ड और दोनों टेबल्स को अपडेट करने का फंक्शन
 function updateDashboard() {
     document.getElementById('cl-balance').innerText = leaveBalances.CL;
     document.getElementById('ml-balance').innerText = leaveBalances.ML;
@@ -31,7 +34,8 @@ function updateDashboard() {
     var leaveBody = document.getElementById('history-table-body');
     if (leaveBody) {
         leaveBody.innerHTML = '';
-        leaveHistory.forEach(function(record) {
+        for (var i = 0; i < leaveHistory.length; i++) {
+            var record = leaveHistory[i];
             var row = "<tr>" +
                 "<td>" + record.date + "</td>" +
                 "<td>" + record.type + "</td>" +
@@ -39,14 +43,15 @@ function updateDashboard() {
                 "<td style='color:green;font-weight:bold;'>" + record.status + "</td>" +
             "</tr>";
             leaveBody.innerHTML += row;
-        });
+        }
     }
 
     // अटेंडेंस टेबल अपडेट
     var attBody = document.getElementById('attendance-table-body');
     if (attBody) {
         attBody.innerHTML = '';
-        attendanceLog.forEach(function(log) {
+        for (var j = 0; j < attendanceLog.length; j++) {
+            var log = attendanceLog[j];
             var row = "<tr>" +
                 "<td>" + log.date + "</td>" +
                 "<td style='color:green;'>" + log.inTime + "</td>" +
@@ -54,7 +59,7 @@ function updateDashboard() {
                 "<td>" + log.status + "</td>" +
             "</tr>";
             attBody.innerHTML += row;
-        });
+        }
     }
 }
 
@@ -86,9 +91,13 @@ function punchIn() {
     var today = new Date().toLocaleDateString('hi-IN');
     var time = new Date().toLocaleTimeString('hi-IN');
     
-    var existingLog = attendanceLog.find(function(log) {
-        return log.date === today;
-    });
+    var existingLog = null;
+    for (var i = 0; i < attendanceLog.length; i++) {
+        if (attendanceLog[i].date === today) {
+            existingLog = attendanceLog[i];
+            break;
+        }
+    }
     
     if (existingLog) {
         alert("आप आज पहले ही Punch In कर चुके हैं!");
@@ -107,9 +116,13 @@ function punchOut() {
     var today = new Date().toLocaleDateString('hi-IN');
     var time = new Date().toLocaleTimeString('hi-IN');
     
-    var existingLog = attendanceLog.find(function(log) {
-        return log.date === today;
-    });
+    var existingLog = null;
+    for (var i = 0; i < attendanceLog.length; i++) {
+        if (attendanceLog[i].date === today) {
+            existingLog = attendanceLog[i];
+            break;
+        }
+    }
     
     if (!existingLog) {
         alert("कृपया पहले Punch In करें!");
@@ -148,26 +161,37 @@ document.getElementById('leave-form').addEventListener('submit', function(e) {
     }
 });
 
-// 8. एक्सेल (CSV) एक्सपोर्ट फीचर
+// 8. एक्सेल (CSV) एक्सपोर्ट फीचर (हिंदी फॉन्ट पूरी तरह ठीक करने के लिए)
 function exportToExcel() {
-    var csvContent = "data:text/csv;charset=utf-8,";
+    var csvContent = "";
     csvContent += "--- LEAVE HISTORY ---\nतारीख,प्रकार,दिन,स्टेटस\n";
-    leaveHistory.forEach(function(r) {
+    
+    for (var i = 0; i < leaveHistory.length; i++) {
+        var r = leaveHistory[i];
         csvContent += r.date + "," + r.type + "," + r.days + "," + r.status + "\n";
-    });
+    }
 
     csvContent += "\n--- ATTENDANCE LOG ---\nतारीख,Punch In टाइम,Punch Out टाइम,स्टेटस\n";
-    attendanceLog.forEach(function(log) {
+    
+    for (var j = 0; j < attendanceLog.length; j++) {
+        var log = attendanceLog[j];
         csvContent += log.date + "," + log.inTime + "," + log.outTime + "," + log.status + "\n";
-    });
+    }
 
-    var encodedUri = encodeURI(csvContent);
+    // एक्सेल को हिंदी भाषा समझाने के लिए UTF-8 BOM बाइट्स (0xEF, 0xBB, 0xBF)
+    var bom = new Uint8Array([0xEF, 0xBB, 0xBF]);
+    var blob = new Blob([bom, csvContent], { type: 'text/csv;charset=utf-8;' });
+    
     var link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", "Hospital_Report.csv");
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    if (navigator.msSaveBlob) { 
+        navigator.msSaveBlob(blob, "Hospital_Report.csv");
+    } else {
+        link.href = URL.createObjectURL(blob);
+        link.setAttribute("download", "Hospital_Report.csv");
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
 }
 
 // 9. एडमिन डेटा रीसेट टूल
