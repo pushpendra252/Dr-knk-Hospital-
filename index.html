@@ -3,22 +3,41 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>हॉस्पिटल अटेंडेंस और लीव डैशबोर्ड</title>
+    <title>हॉस्पिटल मैनेजमेंट डैशबोर्ड</title>
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#4A90E2">
     <style>
         body { font-family: Arial, sans-serif; margin: 0; padding: 20px; background-color: #f4f6f9; }
-        .container { max-width: 800px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .container { max-width: 900px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
         h1, h2 { text-align: center; color: #333; }
+        
+        /* लॉगिन और रोल सिलेक्शन */
+        .role-section { text-align: center; margin-bottom: 20px; padding: 10px; background: #eef2f7; border-radius: 6px; }
+        .btn-role { padding: 8px 15px; margin: 5px; font-weight: bold; cursor: pointer; border: none; border-radius: 4px; }
+        .btn-active { background-color: #4A90E2; color: white; }
+        
         .dashboard { display: flex; justify-content: space-around; margin-bottom: 30px; }
         .card { background: #eef2f7; padding: 20px; border-radius: 8px; text-align: center; width: 25%; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
         .card h3 { margin: 0 0 10px 0; color: #4A90E2; }
         .card p { font-size: 24px; font-weight: bold; margin: 0; }
+        
+        /* हाज़िरी सेक्शन */
+        .attendance-actions { text-align: center; margin: 20px 0; padding: 15px; background: #fff3cd; border-radius: 8px; }
+        .btn-punch { padding: 12px 25px; font-size: 16px; font-weight: bold; border: none; border-radius: 4px; cursor: pointer; margin: 5px; color: white; }
+        .btn-in { background-color: #28a745; }
+        .btn-out { background-color: #dc3545; }
+        
         form { display: flex; flex-direction: column; gap: 15px; max-width: 400px; margin: 0 auto; margin-bottom: 30px; }
         select, input, button { padding: 10px; font-size: 16px; border: 1px solid #ccc; border-radius: 4px; }
-        button { background-color: #4A90E2; color: white; border: none; cursor: pointer; font-weight: bold; }
-        button:hover { background-color: #357ABD; }
-        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        .btn-primary { background-color: #4A90E2; color: white; border: none; cursor: pointer; font-weight: bold; }
+        .btn-primary:hover { background-color: #357ABD; }
+        
+        /* एडमिन टूल्स */
+        .admin-tools { display: none; text-align: center; margin: 20px 0; padding: 15px; background: #f8d7da; border-radius: 8px; }
+        .btn-danger { background-color: #dc3545; color: white; padding: 10px 20px; border: none; cursor: pointer; font-weight: bold; border-radius: 4px; }
+        .btn-success { background-color: #28a745; color: white; padding: 10px 20px; border: none; cursor: pointer; font-weight: bold; border-radius: 4px; margin-left: 10px; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; margin-bottom: 30px; }
         th, td { border: 1px solid #ddd; padding: 12px; text-align: center; }
         th { background-color: #4A90E2; color: white; }
         tr:nth-child(even) { background-color: #f9f9f9; }
@@ -26,7 +45,17 @@
 </head>
 <body>
 <div class="container">
-    <h1>City Hospital Attendance & Leave Dashboard</h1>
+    <h1>City Hospital Management Dashboard</h1>
+    
+    <!-- रोल सिलेक्शन (Admin/Staff) -->
+    <div class="role-section">
+        <span>लॉगिन रोल: </span>
+        <button id="role-staff" class="btn-role btn-active" onclick="switchRole('staff')">Staff</button>
+        <button id="role-admin" class="btn-role" onclick="switchRole('admin')">Admin</button>
+        <p id="role-status" style="font-weight: bold; margin-top: 5px; color: #555;">वर्तमान रोल: Staff (सीमित अधिकार)</p>
+    </div>
+
+    <!-- लीव बैलेंस कार्ड्स -->
     <div class="dashboard">
         <div class="card">
             <h3>कैजुअल लीव (CL)</h3>
@@ -41,18 +70,37 @@
             <p id="el-balance">15</p>
         </div>
     </div>
+
+    <!-- रोज़ाना हाज़िरी (Punch In/Out) -->
+    <div class="attendance-actions">
+        <h2>रोज़ाना हाज़िरी (Attendance)</h2>
+        <button id="punch-in-btn" class="btn-punch btn-in" onclick="punchIn()">Punch In (आगमन)</button>
+        <button id="punch-out-btn" class="btn-punch btn-out" onclick="punchOut()">Punch Out (प्रस्थान)</button>
+        <p id="attendance-msg" style="margin-top: 10px; font-weight: bold; color: #333;"></p>
+    </div>
+
+    <!-- एडमिन के खास टूल्स -->
+    <div id="admin-panel" class="admin-tools">
+        <h3>🛡️ एडमिन कंट्रोल पैनल</h3>
+        <button class="btn-danger" onclick="resetAllData()">⚠️ पूरा डेटा रीसेट करें</button>
+        <button class="btn-success" onclick="exportToExcel()">📊 Excel (CSV) डाउनलोड करें</button>
+    </div>
+
+    <!-- छुट्टी के लिए आवेदन -->
     <h2>छुट्टी के लिए आवेदन करें</h2>
     <form id="leave-form">
         <label for="leave-type">छुट्टी का प्रकार चुनें:</label>
         <select id="leave-type" required>
             <option value="CL">कैजुअल लीव (CL)</option>
-            <option value="ML">मेडिकल लीव (ML)</option>
-            <option value="EL">अर्न्ड लीव (EL)</option>
+            <option value="ML">Medical Leave (ML)</option>
+            <option value="EL">Earned Leave (EL)</option>
         </select>
         <label for="leave-days">दिनों की संख्या:</label>
         <input type="number" id="leave-days" min="1" required>
-        <button type="submit">छुट्टी सबमिट करें</button>
+        <button type="submit" class="btn-primary">छुट्टी सबमिट करें</button>
     </form>
+
+    <!-- लीव हिस्ट्री टेबल -->
     <h2>छुट्टियों का इतिहास (Leave History)</h2>
     <table>
         <thead>
@@ -64,6 +112,20 @@
             </tr>
         </thead>
         <tbody id="history-table-body"></tbody>
+    </table>
+
+    <!-- अटेंडेंस लॉग टेबल -->
+    <h2>हाज़िरी का रिकॉर्ड (Attendance Log)</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>तारीख</th>
+                <th>Punch In टाइम</th>
+                <th>Punch Out टाइम</th>
+                <th>स्टेटस</th>
+            </tr>
+        </thead>
+        <tbody id="attendance-table-body"></tbody>
     </table>
 </div>
 <script src="app.js"></script>
